@@ -1,0 +1,302 @@
+--- actual
++++ expected
+@@ @@
+ [
+   {
+     "entry": [
+       {
+         "resource": {
+           "identifier": [
+             {
+               "system": "http://hl7.org/fhir/sid/us-mbi",
+               "type": {
+                 "coding": [
+                   {
+                     "code": "MB",
+                     "system": "http://terminology.hl7.org/CodeSystem/v2-0203"
+                   }
+                 ]
+               },
+               "value": "1S00EU8EY97"
+             }
+           ],
+           "extension": [
+             {
+               "valueString": "H1234",
+               "url": "https://bluebutton.cms.gov/fhir/StructureDefinition/BENE-CNTRCT-NUM"
+             },
+             {
+               "valueString": "002",
+               "url": "https://bluebutton.cms.gov/fhir/StructureDefinition/BENE-PBP-NUM"
+             },
+             {
+               "valueCoding": {
+                 "code": "3",
+                 "system": "https://bluebutton.cms.gov/fhir/CodeSystem/BENE-CVRG-TYPE-CD"
+               },
+               "url": "https://bluebutton.cms.gov/fhir/StructureDefinition/BENE-CVRG-TYPE-CD"
+             },
+             {
+               "valueString": "Y",
+               "url": "https://bluebutton.cms.gov/fhir/StructureDefinition/BENE-ENRLMT-EMPLR-SBSDY-SW"
+             }
+           ],
+           "period": {
+             "start": "2020-09-03"
+           },
+           "subscriberId": "1S00EU8EY97",
+           "type": {
+             "coding": [
+               {
+                 "code": "11",
+                 "system": "https://nahdo.org/sopt",
+                 "display": "MEDICARE MANAGED CARE (Includes Medicare Advantage Plans)"
+               }
+             ]
+           },
+           "contained": [
+             {
+               "meta": {
+                 "profile": [
+                   "http://hl7.org/fhir/us/carin-bb/StructureDefinition/C4BB-Organization|2.1.0"
+                 ]
+               },
+               "contact": [
+                 {
+                   "purpose": {
+                     "coding": [
+                       {
+                         "code": "PATINF",
+                         "system": "http://terminology.hl7.org/CodeSystem/contactentity-type",
+                         "display": "Patient"
+                       }
+                     ]
+                   },
++                  "telecom": [{"system":"phone","value":"463-309-0285 ext. 173"},{"system":"phone","value":"191-044-7971 ext. 173"}]
+                 }
+               ],
+               "name": "Happy Heart",
+               "active": true,
+               "id": "insurer-org",
+               "resourceType": "Organization"
+             }
+           ],
+           "payor": [
+             {
+               "reference": "#insurer-org"
+             }
+           ],
+           "beneficiary": {
+             "reference": "Patient/657388415"
+           },
+           "meta": {
+             "lastUpdated": "9999-12-31T00:00:00.000+00:00",
+             "profile": [
+               "http://hl7.org/fhir/us/carin-bb/StructureDefinition/C4BB-Coverage|2.1.0",
+               "http://hl7.org/fhir/us/core/StructureDefinition/us-core-coverage|6.1.0"
+             ]
+           },
+           "id": "part-c-657388415-H1234-002",
+           "relationship": {
+             "coding": [
+               {
+                 "code": "self",
+                 "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+                 "display": "Self"
+               }
+             ]
+           },
+           "class": [
+             {
+               "type": {
+                 "coding": [
+                   {
+                     "code": "plan",
+                     "system": "http://terminology.hl7.org/CodeSystem/coverage-class"
+                   }
+                 ]
+               },
+               "value": "Part C"
+             }
+           ],
+           "resourceType": "Coverage",
+           "status": "active"
+         }
+       },
+       {
+         "resource": {
+           "identifier": [
+             {
+               "type": {
+                 "coding": [
+                   {
+                     "code": "MB",
+                     "system": "http://terminology.hl7.org/CodeSystem/v2-0203"
+                   }
+                 ]
+               },
+               "value": "265848224"
+             }
+           ],
+           "extension": [
+             {
+               "valueString": "H1234",
+               "url": "https://bluebutton.cms.gov/fhir/StructureDefinition/BENE-CNTRCT-NUM"
+             },
+             {
+               "valueString": "002",
+               "url": "https://bluebutton.cms.gov/fhir/StructureDefinition/BENE-PBP-NUM"
+             },
+             {
+               "valueCoding": {
+                 "code": "11",
+                 "system": "https://bluebutton.cms.gov/fhir/CodeSystem/BENE-CVRG-TYPE-CD"
+               },
+               "url": "https://bluebutton.cms.gov/fhir/StructureDefinition/BENE-CVRG-TYPE-CD"
+             },
+             {
+               "valueString": "Y",
+               "url": "https://bluebutton.cms.gov/fhir/StructureDefinition/BENE-ENRLMT-EMPLR-SBSDY-SW"
+             }
+           ],
+           "period": {
+             "start": "2019-09-03"
+           },
+           "subscriberId": "1S00EU8EY97",
+           "type": {
+             "coding": [
+               {
+                 "code": "122",
+                 "system": "https://nahdo.org/sopt",
+                 "display": "Medicare Drug Benefit"
+               }
+             ]
+           },
+           "contained": [
+             {
+               "meta": {
+                 "profile": [
+                   "http://hl7.org/fhir/us/carin-bb/StructureDefinition/C4BB-Organization|2.1.0"
+                 ]
+               },
+               "contact": [
+                 {
+                   "purpose": {
+                     "coding": [
+                       {
+                         "code": "PATINF",
+                         "system": "http://terminology.hl7.org/CodeSystem/contactentity-type",
+                         "display": "Patient"
+                       }
+                     ]
+                   },
++                  "telecom": [{"system":"phone","value":"463-309-0285 ext. 173"},{"system":"phone","value":"191-044-7971 ext. 173"}]
+                 }
+               ],
+               "name": "Happy Heart",
+               "active": true,
+               "id": "insurer-org",
+               "resourceType": "Organization"
+             }
+           ],
+           "payor": [
+             {
+               "reference": "#insurer-org"
+             }
+           ],
+           "beneficiary": {
+             "reference": "Patient/657388415"
+           },
+           "meta": {
+             "lastUpdated": "9999-12-31T00:00:00.000+00:00",
+             "profile": [
+               "http://hl7.org/fhir/us/carin-bb/StructureDefinition/C4BB-Coverage|2.1.0",
+               "http://hl7.org/fhir/us/core/StructureDefinition/us-core-coverage|6.1.0"
+             ]
+           },
+           "id": "part-d-657388415-H1234-002",
+           "relationship": {
+             "coding": [
+               {
+                 "code": "self",
+                 "system": "http://terminology.hl7.org/CodeSystem/subscriber-relationship",
+                 "display": "Self"
+               }
+             ]
+           },
+           "class": [
+             {
+               "type": {
+                 "coding": [
+                   {
+                     "code": "plan",
+                     "system": "http://terminology.hl7.org/CodeSystem/coverage-class"
+                   }
+                 ]
+               },
+               "value": "Part D"
+             },
+             {
+               "type": {
+                 "coding": [
+                   {
+                     "code": "rxid",
+                     "system": "http://terminology.hl7.org/CodeSystem/coverage-class"
+                   }
+                 ]
+               },
+               "value": "265848224"
+             },
+             {
+               "type": {
+                 "coding": [
+                   {
+                     "code": "rxgroup",
+                     "system": "http://terminology.hl7.org/CodeSystem/coverage-class"
+                   }
+                 ]
+               },
+               "value": "183"
+             },
+             {
+               "type": {
+                 "coding": [
+                   {
+                     "code": "rxpcn",
+                     "system": "http://terminology.hl7.org/CodeSystem/coverage-class"
+                   }
+                 ]
+               },
+               "value": "116896"
+             },
+             {
+               "type": {
+                 "coding": [
+                   {
+                     "code": "rxbin",
+                     "system": "http://terminology.hl7.org/CodeSystem/coverage-class"
+                   }
+                 ]
+               },
+               "value": "366737"
+             }
+           ],
+           "resourceType": "Coverage",
+           "status": "active"
+         }
+       }
+     ],
+     "meta": {
+       "lastUpdated": "9999-12-31T00:00:00.000+00:00"
+     },
+     "link": [
+       {
+         "url": "http://localhost/v3/fhir/Coverage?beneficiary=Patient%2F657388415",
+         "relation": "self"
+       }
+     ],
+     "id": "{uuid}",
+     "type": "searchset",
+     "resourceType": "Bundle"
+   }
+ ]

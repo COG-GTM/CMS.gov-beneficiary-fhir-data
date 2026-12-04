@@ -212,7 +212,11 @@ public class ClaimRepository {
         Comparator.comparingLong(ClaimKey::claimUniqueId)
             .thenComparingInt(ClaimKey::claimTypeIndex));
 
-    long wanted = (long) criteria.resolveOffset() + criteria.resolveLimit();
+    // Like the old lazy skip/limit stream, an empty or invalid page tests no claims.
+    long wanted =
+        criteria.resolveOffset() < 0 || criteria.resolveLimit() <= 0
+            ? 0
+            : (long) criteria.resolveOffset() + criteria.resolveLimit();
     var matches = new ArrayList<ClaimBase>();
     var next = 0;
     var batchSize = 0L;

@@ -167,6 +167,36 @@ class EobSamhsaFilterIT extends IntegrationTestBase {
         .toList();
   }
 
+  @ParameterizedTest
+  @ValueSource(longs = {BENE_SK, BENE_SK2, BENE_SK3, BENE_SK4, BENE_SK5})
+  void pagedSearchMatchesSliceOfFullSearch(long beneSk) {
+    for (var samhsaFilterMode : SamhsaFilterMode.values()) {
+      var allClaimIds = getClaimIdsByBene(beneSk, samhsaFilterMode);
+      for (var offset = 0; offset <= allClaimIds.size(); offset++) {
+        for (var limit : List.of(0, 1, 2)) {
+          var criteria =
+              new ClaimSearchCriteria(
+                  beneSk,
+                  new DateTimeRange(),
+                  new DateTimeRange(),
+                  Optional.of(limit),
+                  Optional.of(offset),
+                  Collections.emptyList(),
+                  List.of(),
+                  Collections.emptyList());
+          var pageClaimIds =
+              getEobFromBundle(eobHandler.searchByBene(criteria, samhsaFilterMode)).stream()
+                  .map(c -> Long.parseLong(c.getId()))
+                  .toList();
+          assertEquals(
+              allClaimIds.subList(offset, Math.min(allClaimIds.size(), offset + limit)),
+              pageClaimIds,
+              samhsaFilterMode + " offset=" + offset + " limit=" + limit);
+        }
+      }
+    }
+  }
+
   @Test
   void claimWithWrongCode() {
     // SAMHSA code with a mismatched system should not be removed
