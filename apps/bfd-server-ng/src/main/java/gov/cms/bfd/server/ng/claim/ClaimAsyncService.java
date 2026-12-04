@@ -57,26 +57,54 @@ public class ClaimAsyncService {
       Class<T> claimClass,
       SystemType systemType,
       ClaimSearchCriteria criteria,
+      List<DbFilterBuilder> filterBuilders,
+      List<Long> claimUniqueIds) {
+
+    var query =
+        createBeneQuery(
+            baseQuery + "\n" + "WHERE c.claimUniqueId IN :claimUniqueIds\nAND",
+            claimClass,
+            systemType,
+            criteria,
+            filterBuilders);
+    var result = query.setParameter("claimUniqueIds", claimUniqueIds).getResultList();
+
+    return CompletableFuture.completedFuture(result);
+  }
+
+  @Async
+  protected CompletableFuture<List<Long>> fetchClaimIds(
+      String idQuery,
+      SystemType systemType,
+      ClaimSearchCriteria criteria,
       List<DbFilterBuilder> filterBuilders) {
 
+    var result =
+        createBeneQuery(idQuery + "\nWHERE", Long.class, systemType, criteria, filterBuilders)
+            .getResultList();
+
+    return CompletableFuture.completedFuture(result);
+  }
+
+  private <T> TypedQuery<T> createBeneQuery(
+      String queryPrefix,
+      Class<T> resultClass,
+      SystemType systemType,
+      ClaimSearchCriteria criteria,
+      List<DbFilterBuilder> filterBuilders) {
     var filters = getFilters(filterBuilders, systemType);
 
     var jpql =
         String.format(
             """
-            %s
-            WHERE b.xrefSk = :beneSk
+            %s b.xrefSk = :beneSk
             AND b.latestTransactionFlag = 'Y'
             %s
             """,
-            baseQuery, filters.filterClause());
+            queryPrefix, filters.filterClause());
 
-    var result =
-        withParams(entityManager.createQuery(jpql, claimClass), filters.params())
-            .setParameter("beneSk", criteria.beneSk())
-            .getResultList();
-
-    return CompletableFuture.completedFuture(result);
+    return withParams(entityManager.createQuery(jpql, resultClass), filters.params())
+        .setParameter("beneSk", criteria.beneSk());
   }
 
   <T extends DbFilterBuilder> DbFilter getFilters(List<T> builders, SystemType systemType) {

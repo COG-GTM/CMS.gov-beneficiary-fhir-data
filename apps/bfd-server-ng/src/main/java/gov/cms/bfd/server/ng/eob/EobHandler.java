@@ -13,10 +13,10 @@ import gov.cms.bfd.server.ng.util.FhirUtil;
 import gov.cms.bfd.server.ng.util.IdrConstants;
 import gov.cms.bfd.server.ng.util.SystemUrls;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.hl7.fhir.r4.model.Bundle;
@@ -79,10 +79,16 @@ public class EobHandler {
             criteria.claimTypeCodes(),
             criteria.sources());
 
-    var claims = claimRepository.findByBeneXrefSk(repositoryCriteria);
+    Predicate<ClaimBase> claimFilter =
+        switch (samhsaFilterMode) {
+          case INCLUDE -> claim -> true;
+          case ONLY_SAMHSA -> this::claimHasSamhsa;
+          case EXCLUDE -> claim -> !claimHasSamhsa(claim);
+        };
+    var claims = claimRepository.findByBeneXrefSk(repositoryCriteria, claimFilter);
 
     var filteredClaims =
-        filterSamhsaClaims(claims, samhsaFilterMode, repositoryCriteria)
+        claims.stream()
             .map(
                 claim -> {
                   var hasSamhsaClaims =
@@ -97,23 +103,6 @@ public class EobHandler {
                 });
 
     return FhirUtil.bundleOrDefault(filteredClaims.toList(), loadProgressRepository::lastUpdated);
-  }
-
-  private Stream<? extends ClaimBase> filterSamhsaClaims(
-      List<? extends ClaimBase> claims,
-      SamhsaFilterMode samhsaFilterMode,
-      ClaimSearchCriteria claimSearchCriteria) {
-    var claimStream = claims.stream().sorted(Comparator.comparing(ClaimBase::getClaimUniqueId));
-    var filteredClaimStream =
-        switch (samhsaFilterMode) {
-          case INCLUDE -> claimStream;
-          case ONLY_SAMHSA -> claimStream.filter(this::claimHasSamhsa);
-          case EXCLUDE -> claimStream.filter(claim -> !claimHasSamhsa(claim));
-        };
-
-    return filteredClaimStream
-        .skip(claimSearchCriteria.resolveOffset())
-        .limit(claimSearchCriteria.resolveLimit());
   }
 
   /**

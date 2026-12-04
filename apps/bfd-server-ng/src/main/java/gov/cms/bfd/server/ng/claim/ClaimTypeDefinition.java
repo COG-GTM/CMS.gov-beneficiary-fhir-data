@@ -25,4 +25,18 @@ public record ClaimTypeDefinition(
   public boolean matchesSystemType(List<DbFilterBuilder> filters) {
     return filters.stream().allMatch(filter -> filter.matchesSystemType(systemType));
   }
+
+  /**
+   * Derives a query that returns only the distinct claim IDs matched by {@link #baseQuery()}.
+   * Optional (left) fetches are dropped and required fetches become plain joins, so the same claims
+   * match without loading their lines.
+   *
+   * @return JPQL selecting claim IDs
+   */
+  public String idQuery() {
+    return baseQuery
+        .replaceFirst("SELECT c\\b", "SELECT DISTINCT c.claimUniqueId")
+        .replaceAll("LEFT JOIN FETCH[^\\n]*", "")
+        .replace("JOIN FETCH", "JOIN");
+  }
 }
