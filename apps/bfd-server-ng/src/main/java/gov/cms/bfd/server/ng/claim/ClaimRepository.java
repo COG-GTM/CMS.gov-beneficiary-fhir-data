@@ -10,7 +10,7 @@ import io.micrometer.core.annotation.Timed;
 import io.micrometer.core.aop.MeterTag;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Stream;
+import java.util.function.Predicate;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -20,6 +20,8 @@ import org.springframework.stereotype.Repository;
 public class ClaimRepository {
 
   private final ClaimAsyncService asyncService;
+
+  private static final int MAX_CLAIM_BATCH = 10_000;
 
   private static final String CLAIM_PROFESSIONAL_SHARED_SYSTEMS =
       """
@@ -160,9 +162,12 @@ public class ClaimRepository {
   }
 
   /**
-   * Returns claims for the given beneficiary.
+   * Returns one page of the given beneficiary's claims that pass {@code claimFilter}, ordered by
+   * claim ID. Only claim IDs are read for the whole beneficiary; full claims are loaded in batches
+   * in ID order until the page is filled.
    *
-   * @param criteria filter criteria
+   * @param criteria filter criteria, including the page offset and limit
+   * @param claimFilter claims to keep, applied before the offset and limit
    * @return claims
    */
   @Timed(value = "application.claim.search_by_bene")
@@ -172,7 +177,8 @@ public class ClaimRepository {
           @MeterTag(key = "hasTags", expression = "hasTags()")
           @MeterTag(key = "hasClaimTypeCodes", expression = "hasClaimTypeCodes()")
           @MeterTag(key = "hasSources", expression = "hasSources()")
-          ClaimSearchCriteria criteria) {
+          ClaimSearchCriteria criteria,
+      Predicate<ClaimBase> claimFilter) {
 
     List<DbFilterBuilder> filterBuilders =
         List.of(
@@ -182,17 +188,81 @@ public class ClaimRepository {
             new TagCriteriaFilterParam(criteria.tagCriteria()),
             new SourceFilterParam(criteria.sources()));
 
-    var futures =
+    var claimTypes =
         ALL_CLAIM_TYPES.stream()
             .filter(claimTypeDefinition -> claimTypeDefinition.matchesSystemType(filterBuilders))
+            .toList();
+    var idFutures =
+        claimTypes.stream()
             .map(
                 d ->
-                    asyncService.fetchClaims(
-                        d.baseQuery(), d.claimClass(), d.systemType(), criteria, filterBuilders))
+                    asyncService.fetchClaimIds(
+                        d.idQuery(), d.systemType(), criteria, filterBuilders))
             .toList();
+    CompletableFuture.allOf(idFutures.toArray(new CompletableFuture[0])).join();
 
-    CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-    Stream<ClaimBase> claims = futures.stream().flatMap(f -> f.join().stream());
-    return claims.sorted(Comparator.comparing(ClaimBase::getClaimUniqueId)).toList();
+    // Same order as sorting the concatenated per-type results by claim ID (a stable sort).
+    var keys = new ArrayList<ClaimKey>();
+    for (var typeIndex = 0; typeIndex < claimTypes.size(); typeIndex++) {
+      for (var claimUniqueId : idFutures.get(typeIndex).join()) {
+        keys.add(new ClaimKey(typeIndex, claimUniqueId));
+      }
+    }
+    keys.sort(
+        Comparator.comparingLong(ClaimKey::claimUniqueId)
+            .thenComparingInt(ClaimKey::claimTypeIndex));
+
+    // Like the old lazy skip/limit stream, an empty or invalid page tests no claims.
+    long wanted =
+        criteria.resolveOffset() < 0 || criteria.resolveLimit() <= 0
+            ? 0
+            : (long) criteria.resolveOffset() + criteria.resolveLimit();
+    var matches = new ArrayList<ClaimBase>();
+    var next = 0;
+    var batchSize = 0L;
+    while (matches.size() < wanted && next < keys.size()) {
+      batchSize = Math.min(MAX_CLAIM_BATCH, Math.max(wanted - matches.size(), batchSize * 2));
+      var batch = keys.subList(next, (int) Math.min(keys.size(), next + batchSize));
+      next += batch.size();
+      for (var claim : fetchClaimBatch(claimTypes, batch, criteria, filterBuilders)) {
+        if (matches.size() < wanted && claimFilter.test(claim)) {
+          matches.add(claim);
+        }
+      }
+    }
+    return matches.stream().skip(criteria.resolveOffset()).limit(criteria.resolveLimit()).toList();
   }
+
+  private List<ClaimBase> fetchClaimBatch(
+      List<ClaimTypeDefinition> claimTypes,
+      List<ClaimKey> batch,
+      ClaimSearchCriteria criteria,
+      List<DbFilterBuilder> filterBuilders) {
+    var futures = new ArrayList<CompletableFuture<? extends List<? extends ClaimBase>>>();
+    for (var typeIndex = 0; typeIndex < claimTypes.size(); typeIndex++) {
+      var index = typeIndex;
+      var ids =
+          batch.stream()
+              .filter(k -> k.claimTypeIndex() == index)
+              .map(ClaimKey::claimUniqueId)
+              .toList();
+      var d = claimTypes.get(typeIndex);
+      futures.add(
+          ids.isEmpty()
+              ? CompletableFuture.completedFuture(List.of())
+              : asyncService.fetchClaims(
+                  d.baseQuery(), d.claimClass(), d.systemType(), criteria, filterBuilders, ids));
+    }
+    CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+
+    var claimsByKey = new HashMap<ClaimKey, ClaimBase>();
+    for (var typeIndex = 0; typeIndex < claimTypes.size(); typeIndex++) {
+      for (var claim : futures.get(typeIndex).join()) {
+        claimsByKey.put(new ClaimKey(typeIndex, claim.getClaimUniqueId()), claim);
+      }
+    }
+    return batch.stream().map(claimsByKey::get).filter(Objects::nonNull).toList();
+  }
+
+  private record ClaimKey(int claimTypeIndex, long claimUniqueId) {}
 }
